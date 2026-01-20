@@ -1557,6 +1557,14 @@
       quiz.setAttribute('data-started', 'true');
       showScreen('question', 0);
       updateProgress(0);
+
+      // Klaviyo: Track quiz start
+      if (typeof _learnq !== 'undefined') {
+        _learnq.push(['track', 'Started DreamGlow Quiz', {
+          source: new URLSearchParams(window.location.search).get('utm_source') || 'direct',
+          campaign: new URLSearchParams(window.location.search).get('utm_campaign') || 'none'
+        }]);
+      }
     }
 
     // Handle Answer Click
@@ -1876,6 +1884,37 @@
       });
 
       const deficiency = deficiencies[questionTypes[lowestIndex]];
+
+      // Klaviyo: Track quiz completion and update profile properties
+      const maxScore = config.totalQuestions * 3;
+      const overallPercent = Math.round((state.totalScore / maxScore) * 100);
+
+      if (typeof _learnq !== 'undefined') {
+        // Update profile properties
+        _learnq.push(['identify', {
+          'Quiz_Sleep_Score': sleepScore,
+          'Quiz_Skin_Score': skinScore,
+          'Quiz_Recovery_Score': recoveryScore,
+          'Quiz_Total_Score': state.totalScore,
+          'Quiz_Overall_Percent': overallPercent,
+          'Quiz_Critical_Deficiency': deficiency.name,
+          'Quiz_Critical_Deficiency_Category': deficiency.category,
+          'Quiz_Completed_Date': new Date().toISOString()
+        }]);
+
+        // Track completion event
+        _learnq.push(['track', 'Completed DreamGlow Quiz', {
+          totalScore: state.totalScore,
+          overallPercent: overallPercent,
+          criticalDeficiency: deficiency.name,
+          criticalDeficiencyCategory: deficiency.category,
+          sleepScore: sleepScore,
+          skinScore: skinScore,
+          recoveryScore: recoveryScore,
+          source: new URLSearchParams(window.location.search).get('utm_source') || 'direct',
+          campaign: new URLSearchParams(window.location.search).get('utm_campaign') || 'none'
+        }]);
+      }
 
       // Update UI with animation delays
       setTimeout(() => {
